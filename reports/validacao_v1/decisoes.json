@@ -1,0 +1,96 @@
+{
+  "ambiente": {
+    "lightgbm": "4.6.0",
+    "matplotlib": "3.10.0",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.16.3",
+    "xgboost": "3.1.3",
+    "xlrd": "2.0.2"
+  },
+  "clip": 1e-07,
+  "fonte": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "modelos": {
+    "LightGBM": {
+      "brier": 0.13432903810180874,
+      "limiares": {
+        "capacidade_10": 0.5662340361488957,
+        "max_f1": 0.29031769326005563,
+        "padrao": 0.5,
+        "recall_80": 0.14840906953849123
+      },
+      "sigmoide": {
+        "a": 1.021230235758048,
+        "b": 0.022896514075763826
+      },
+      "versao": "sigmoide"
+    },
+    "Logistica": {
+      "brier": 0.1363585990644534,
+      "limiares": {
+        "capacidade_10": 0.5559790077974802,
+        "max_f1": 0.2757994465151684,
+        "padrao": 0.5,
+        "recall_80": 0.1261574441565989
+      },
+      "sigmoide": {
+        "a": 0.9845880271603534,
+        "b": -0.017857048541476555
+      },
+      "versao": "original"
+    },
+    "XGBoost": {
+      "brier": 0.13453542824461187,
+      "limiares": {
+        "capacidade_10": 0.5655282984421757,
+        "max_f1": 0.2984297260073708,
+        "padrao": 0.5,
+        "recall_80": 0.146711564170081
+      },
+      "sigmoide": {
+        "a": 1.0283397725480572,
+        "b": 0.029674486440975895
+      },
+      "versao": "sigmoide"
+    }
+  },
+  "origem_parametros": "fd2f9ed30bc8855229794f029f716fb3fae23cd3ece182ea2248c98ed9155721",
+  "parametros": {
+    "LightGBM": {
+      "colsample_bytree": 0.7,
+      "learning_rate": 0.03,
+      "min_child_samples": 20,
+      "n_estimators": 260,
+      "num_leaves": 7
+    },
+    "Logistica": {
+      "C": 0.1
+    },
+    "XGBoost": {
+      "colsample_bytree": 0.7,
+      "learning_rate": 0.06,
+      "max_depth": 3,
+      "n_estimators": 100,
+      "subsample": 1.0
+    }
+  },
+  "principal": "max_f1",
+  "python": "3.13.18",
+  "ranking": [
+    "LightGBM",
+    "XGBoost",
+    "Logistica"
+  ],
+  "regra": "p >= limiar",
+  "seed": 42,
+  "threads": 2,
+  "treino": "cd00c5cdc38491f1e163074094d76e54c634c22e76008b83cddbed191d12a604",
+  "validacao": "1227b90624140917efe386a4dcfc907590b779c53a066b240c6de6688475a32c",
+  "verificacao": {
+    "LightGBM": "480214ccd9bfe50d28a23150d4cf3478b1264bd4473ac307af1a301a11029c9e",
+    "Logistica": "bac0541e203aea15d4734e4b1c0d6c0ac960476065aa21813b4b65cc07605740",
+    "XGBoost": "447e452344fdae4acb2844253929cca2f220902e5391a1d841c46279d319fce3"
+  },
+  "versao": "v1"
+}

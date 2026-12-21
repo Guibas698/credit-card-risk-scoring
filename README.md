@@ -2,6 +2,8 @@
 
 Estimativa da probabilidade de inadimplência no mês seguinte a partir de seis meses de histórico financeiro de clientes de cartão em Taiwan. O projeto compara regressão logística, XGBoost e LightGBM pelo erro das probabilidades previstas, pela discriminação e pelo efeito dos limiares de alerta.
 
+**05 · Avaliação final** [![Abrir avaliação no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/05_avaliacao.ipynb) · [Ver código](05_avaliacao.ipynb)
+
 **04 · Calibração e limiares** [![Abrir validação no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/04_validacao.ipynb) · [Ver código](04_validacao.ipynb)
 
 **03 · Modelagem** [![Abrir modelagem no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/03_modelagem.ipynb) · [Ver código](03_modelagem.ipynb)
@@ -9,11 +11,40 @@ Estimativa da probabilidade de inadimplência no mês seguinte a partir de seis 
 
 **01 · Piloto** [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/01_piloto.ipynb) · [Ver notebook executado](01_piloto.ipynb) · [Baixar métricas](validacao_piloto.csv)
 
-## Etapa atual · Validação no Colab
+## Etapa atual · Avaliação final no Colab
 
-Execute apenas o notebook 04 em CPU com o Drive autorizado. Ele já contém os parâmetros do notebook 03. Em caso de queda, execute tudo de novo na mesma versão. Os ajustes de base são recuperados e a calibração é refeita. Compartilhe apenas **Meu Drive/CreditCardRiskScoring/04_validacao/v1/validacao_v1.zip**. Os checkpoints privados contêm probabilidades por cliente.
+Execute somente o notebook 05 em uma sessão CPU nova. Autorize o Drive. O notebook reproduz as previsões da validação antes de acessar o teste. Não altere decisões após observar os resultados. Em caso de queda, execute tudo no mesmo ambiente. Os três ajustes de verificação são refeitos e os blocos concluídos são recuperados.
 
-A etapa compara as versões original e calibrada por regressão sigmoide ajustada com previsões fora da dobra no treino. Os 6.000 clientes de validação orientam a escolha pelo Brier e os limiares. O cenário principal maximiza F1. Também medimos o corte 0,50, a meta ilustrativa de 80% de recall e a capacidade de sinalizar até 10% da validação. Os resultados da etapa 04 ainda estão pendentes.
+Compartilhe apenas **Meu Drive/CreditCardRiskScoring/05_avaliacao/v1/avaliacao_v1.zip**. As previsões individuais ficam nos checkpoints privados. Os exemplos locais de SHAP aparecem na sessão e devem ser removidos antes de publicar uma cópia executada. A avaliação final está pendente.
+
+## Validação · Escolha do modelo e dos limiares
+
+**LightGBM com calibração sigmoide** obteve o menor Brier entre os 6.000 clientes da validação, dos quais 1.327 tiveram inadimplência. O XGBoost ficou a 0,000206 de diferença. A comparação final usará bootstrap pareado desses dois modelos no teste, mantendo a escolha da validação.
+
+| Modelo | Brier original | Brier sigmoide | Versão escolhida | ROC-AUC | PR-AUC | Ajuste no treino |
+|---|---:|---:|---|---:|---:|---:|
+| LightGBM | 0,134350 | 0,134329 | Sigmoide | 0,78391 | 0,54778 | 0,569 s |
+| XGBoost | 0,134551 | 0,134535 | Sigmoide | 0,78302 | 0,54696 | 0,437 s |
+| Regressão logística | 0,136359 | 0,136362 | Original | 0,76809 | 0,53672 | 0,510 s |
+
+A calibração reduziu o Brier em cerca de 0,000021 no LightGBM e 0,000015 no XGBoost. Na regressão, o erro aumentou ligeiramente. As transformações monotônicas preservaram a ordenação dos clientes. Os tempos acima medem um ajuste nos 18.000 clientes de treino, excluindo ajuste do calibrador e geração de previsões fora da dobra.
+
+![Curvas de confiabilidade e distribuição das probabilidades na validação](reports/validacao_v1/calibracao.png)
+
+### Quanto custa em alertas identificar mais casos?
+
+| Cenário do LightGBM | Limiar | Alertas | Precisão | Recall | F1 | Falsos positivos | Casos perdidos |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Padrão | 0,5000 | 714 | 68,07% | 36,62% | 0,4762 | 228 | 841 |
+| F1 máximo | 0,2903 | 1.365 | 54,21% | 55,76% | 0,5498 | 625 | 587 |
+| Recall de 80% | 0,1484 | 2.961 | 35,87% | 80,03% | 0,4953 | 1.899 | 265 |
+| Capacidade de 10% | 0,5662 | 600 | 70,00% | 31,65% | 0,4359 | 180 | 907 |
+
+Passar de 0,50 para o limiar de F1 máximo identificou 254 casos adicionais e gerou 397 falsos positivos a mais. A meta de 80% de recall exigiu sinalizar 49,35% da amostra. Sem custos de erro ou capacidade real de atendimento, esses cenários são experimentais.
+
+Os limiares de F1 máximo foram 0,2903 para LightGBM, 0,2984 para XGBoost e 0,2758 para regressão. O teste usará os valores completos registrados no JSON. A escolha na validação pode favorecer essas métricas e os volumes de alerta podem mudar no teste.
+
+[Decisões congeladas](reports/validacao_v1/decisoes.json) · [Cenários dos três modelos](reports/validacao_v1/cenarios.csv) · [Curvas de limiares](reports/validacao_v1/limiares.png) · [Tempos](reports/validacao_v1/tempos.csv) · [Manifesto](reports/validacao_v1/manifesto.json)
 
 ## Modelagem · Resultados do Colab
 
@@ -108,8 +139,8 @@ Cada etapa terá um notebook com botão próprio, dados obtidos diretamente da U
 | 01 · Piloto concluído | Integridade, estratificação, baseline e três modelos | Probabilidades válidas e CSV de validação |
 | 02 · Exploração concluída | Distribuições e correlações no treino com Matplotlib e Seaborn, categorias ambíguas, faturas negativas e perfis repetidos | Regras de tratamento documentadas |
 | 03 · Modelagem concluída | Frequência e recência de atrasos, utilização, tendências e testes de alinhamento mensal. Comparar com os 13 atributos do piloto | Pipelines sem vazamento, 3 dobras e 5/12/12 configurações por algoritmo, com tempos reais |
-| 04 · Validação publicada, execução pendente | Calibração sigmoide com previsões fora da dobra no treino, curvas de confiabilidade, Brier, limiares e volume de alertas | Escolher pelo Brier na validação, registrar limiares de 0,50 e máximo F1, congelar configurações e versões |
-| 05 · Avaliação e interpretação | Teste único, ROC-AUC, PR-AUC, precisão, recall, F1, Brier, matrizes de confusão e bootstrap pareado. SHAP das árvores e coeficientes na validação | Gráficos, auditoria por grupo, limitações e relatório final |
+| 04 · Validação concluída | Calibração sigmoide com previsões fora da dobra no treino, curvas de confiabilidade, Brier, limiares e volume de alertas | Escolher pelo Brier na validação, registrar limiares de 0,50 e máximo F1, congelar configurações e versões |
+| 05 · Avaliação publicada, execução pendente | Teste único, ROC-AUC, PR-AUC, precisão, recall, F1, Brier, matrizes de confusão e bootstrap pareado. SHAP das árvores e coeficientes na validação | Gráficos, auditoria por grupo, limitações e relatório final |
 
 A CPU será a referência comum. A comparação opcional com [CUDA no XGBoost](https://xgboost.readthedocs.io/en/stable/gpu/) mantém os parâmetros fixos. Os resultados de GPU serão reportados em separado.
 
@@ -118,6 +149,7 @@ A CPU será a referência comum. A comparação opcional com [CUDA no XGBoost](h
 [Yeh e Lien, Default of Credit Card Clients, UCI](https://doi.org/10.24432/C55S3H) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Histórico de abril a setembro de 2005 em Taiwan, em novos dólares taiwaneses. O piloto seleciona 13 dos 23 preditores e padroniza os dados da regressão usando o treino. Há 56 linhas adicionais com preditores originais idênticos e IDs distintos. Serão investigadas antes da modelagem final.
 
 A divisão aleatória não mede desempenho futuro ou transferência para outro país. A amostra reúne clientes que já possuem cartão. Excluir atributos demográficos dos preditores não elimina possíveis vieses indiretos. Estudo de portfólio sem validação para concessão de crédito.
+
 
 
 

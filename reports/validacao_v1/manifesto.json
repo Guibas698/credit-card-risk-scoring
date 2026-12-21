@@ -1,0 +1,49 @@
+{
+  "ambiente": {
+    "lightgbm": "4.6.0",
+    "matplotlib": "3.10.0",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.16.3",
+    "xgboost": "3.1.3",
+    "xlrd": "2.0.2"
+  },
+  "arquivos": {
+    "calibracao.csv": "8ef4879688d029390fcc7c25ac80f56d6646ef134877e9467a3e870546a28e90",
+    "calibracao.png": "4e2e69136e5bed4b29ea2fa15717a1011c5871b95a41deee02ef00c2aeb17b6e",
+    "cenarios.csv": "1bd34565125245f2d135244b0850f26a9e73bb1ebc0e85a2a438493a24281428",
+    "curvas.csv": "71c9ec35a5dcf91b34d15575f43138c1b3a67be2ff475e3e783b377396a59582",
+    "decisoes.json": "ae359a946b5ca25095e76c64d9f7c87206bf1b26715661a17449b4ef4e2a172d",
+    "faixas.csv": "f0e1b095bc5e7114daba0f4cbb5aa28d5da93068ca87c09c6b4207e1fb6619dd",
+    "limiares.png": "2e94321bf02b8672d726bfa826838e6cb4049421cd4dde20908ea49517d25cc2",
+    "tempos.csv": "b6202723016b8baaa78d64ec62750d18684ef7b43a82ee96ea49d40aece7d96f"
+  },
+  "fonte": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "origem_parametros": "fd2f9ed30bc8855229794f029f716fb3fae23cd3ece182ea2248c98ed9155721",
+  "parametros": {
+    "LightGBM": {
+      "colsample_bytree": 0.7,
+      "learning_rate": 0.03,
+      "min_child_samples": 20,
+      "n_estimators": 260,
+      "num_leaves": 7
+    },
+    "Logistica": {
+      "C": 0.1
+    },
+    "XGBoost": {
+      "colsample_bytree": 0.7,
+      "learning_rate": 0.06,
+      "max_depth": 3,
+      "n_estimators": 100,
+      "subsample": 1.0
+    }
+  },
+  "python": "3.13.18",
+  "seed": 42,
+  "threads": 2,
+  "treino": "cd00c5cdc38491f1e163074094d76e54c634c22e76008b83cddbed191d12a604",
+  "validacao": "1227b90624140917efe386a4dcfc907590b779c53a066b240c6de6688475a32c",
+  "versao": "v1"
+}
