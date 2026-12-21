@@ -1,0 +1,43 @@
+{
+  "versao": "v1",
+  "origem": "https://archive.ics.uci.edu/static/public/350/default+of+credit+card+clients.zip",
+  "sha256": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "treino_sha256": "cd00c5cdc38491f1e163074094d76e54c634c22e76008b83cddbed191d12a604",
+  "semente": 42,
+  "python": "3.13.18",
+  "bibliotecas": {
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "seaborn": "0.13.2",
+    "matplotlib": "3.10.0",
+    "xlrd": "2.0.2"
+  },
+  "amostra": "somente treino",
+  "n": 18000,
+  "arquivos": {
+    "01_integridade/auditoria.csv": "12609b9958463de04f09121b15f2f74bcee4d6e95461185b24bdf5bf107b8584",
+    "01_integridade/classes.csv": "1752140d895c8d37179492eede86fa7cfc58f851111447172f2f900765253dff",
+    "01_integridade/classes.png": "d2165e8d1d0b88bbfb706b0e208a27c488e0f7f8f04f6f31ad44ea3e2e557d61",
+    "01_integridade/codigos.csv": "7f63dc3acf996bfb6c46731d5efb51f84e1cf252122d36f32d4ca08a766a4820",
+    "01_integridade/estatisticas.csv": "729cd47196a8286b39069a26808fe079f379a15119410ee12d8728bd2f1cd351",
+    "01_integridade/execucao.json": "0f4f9d7a8fdf568031607798cccf3f278e49e627fd9bad5890fc4297465415b2",
+    "02_distribuicoes/distribuicoes.csv": "bdf95ba25c2b7b52b1235bd1538d5fccd17a6eac71f604ed83d5679b24a5b8b0",
+    "02_distribuicoes/distribuicoes.png": "b2aeee051441ddce5fdf567d1a6d77fc61c537c1461c822379c4d901ef07d96f",
+    "02_distribuicoes/execucao.json": "3f0dec7296f1581761121de96266ecfb0ae97f4883365df423c30c9041832ac7",
+    "03_historico/atrasos.csv": "2d45aeaa856923c51ce5817697496a4a1229c42ba306ec5dc19649d696a98a45",
+    "03_historico/historico.png": "db6d29195ba132b78462eb742d51edf6a0a0b338f05b970feb4dc16ad3a9d160",
+    "03_historico/mensal.csv": "645dd839fc43f773aa882b3839b26932101f19b4c0797fb81c4ce52b45f371e4",
+    "03_historico/execucao.json": "733914dedd66846ec3e7a01dca312365468575a3c35d0c68f139e3eee614f8fb",
+    "04_correlacoes/pearson.csv": "0a2ceef921dfa70525d00fb3b63bc60ef8248a8d1e5da9502b2a4ff5cac4bd6a",
+    "04_correlacoes/pearson.png": "76a6f14aa97ba8f735f07d9286f648e29c3d0c7265f636e6106d1c56e21f1e72",
+    "04_correlacoes/spearman.csv": "e42d329630bb0838e714428576853c7b23918c0b097e32f70541ec2b1651186d",
+    "04_correlacoes/spearman.png": "f78110cec9515be07a8ecc6f73bf5c76263df1aa1d910acc62529995be36a933",
+    "04_correlacoes/execucao.json": "4ff6e4da7257c5eaea0160a07a383ee5457f1f48deacec56d06ff7df4bb12015",
+    "05_grupos/escolaridade.csv": "5d52cec8bb2d806655f9bee302c48b60dd94b58bace66234b99e5f10cc98075d",
+    "05_grupos/estado_civil.csv": "9d9a2593312ab452c1fe2cd06175adfbf82e2486a5c321b0db6f426631e5e9f2",
+    "05_grupos/idade.csv": "cc4c9992d8956b54afce50398121d412c1de301d01591e0c272f35550fdda30d",
+    "05_grupos/sexo.csv": "b2acbfd7ec3232f3a96931bb4d6f348e499e05c1afb95f1d40d381538d2ece76",
+    "05_grupos/execucao.json": "774e5c7864da7121de491df73bb57383d4280dd51f0d33ea47e4a9d926893ea5"
+  }
+}
