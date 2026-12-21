@@ -1,0 +1,7 @@
+{
+  "comparacao": "LightGBM menos XGBoost",
+  "delta_brier": 8.281027050338323e-05,
+  "inferior": -0.000280048839509902,
+  "replicas": 2000,
+  "superior": 0.0004258490059181046
+}

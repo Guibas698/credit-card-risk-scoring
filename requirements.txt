@@ -1,6 +1,11 @@
-numpy==2.2.3
-pandas==2.2.3
-scikit-learn==1.9.1
-xlrd==2.0.2
-xgboost==3.1.3
+# Google Colab | Python 3.13.18 | etapas 02 a 05
 lightgbm==4.6.0
+matplotlib==3.10.0
+numpy==2.4.6
+pandas==2.2.3
+scikit-learn==1.6.1
+scipy==1.16.3
+seaborn==0.13.2
+shap==0.50.0
+xgboost==3.1.3
+xlrd==2.0.2

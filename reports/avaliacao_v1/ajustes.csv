@@ -1,0 +1,4 @@
+﻿modelo,verificacao,segundos_fit
+LightGBM,hash,0.6115668209999967
+XGBoost,hash,0.8136956350000446
+Logistica,hash,0.5008886470000107

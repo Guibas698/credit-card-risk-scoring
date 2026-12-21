@@ -1,155 +1,89 @@
 # Credit Card Risk Scoring
 
-Estimativa da probabilidade de inadimplência no mês seguinte a partir de seis meses de histórico financeiro de clientes de cartão em Taiwan. O projeto compara regressão logística, XGBoost e LightGBM pelo erro das probabilidades previstas, pela discriminação e pelo efeito dos limiares de alerta.
+**Com o histórico de seis meses de cartão, quão bem conseguimos estimar a inadimplência do mês seguinte?**
 
-**05 · Avaliação final** [![Abrir avaliação no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/05_avaliacao.ipynb) · [Ver código](05_avaliacao.ipynb)
+O LightGBM calibrado, escolhido na validação, reduziu em **21,87%** o erro quadrático das probabilidades em relação à previsão constante da prevalência do treino. No teste com 6.000 clientes, identificou **729 dos 1.327 casos** e gerou **632 falsos positivos** no limiar de F1 máximo definido na validação.
 
-**04 · Calibração e limiares** [![Abrir validação no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/04_validacao.ipynb) · [Ver código](04_validacao.ipynb)
+[Resultados em CSV](reports/avaliacao_v1/teste.csv) · [Metodologia e experimentos](EXPERIMENTOS.md) · [Abrir avaliação no Colab](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/05_avaliacao.ipynb) · [Fonte UCI](https://doi.org/10.24432/C55S3H)
 
-**03 · Modelagem** [![Abrir modelagem no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/03_modelagem.ipynb) · [Ver código](03_modelagem.ipynb)
-**02 · Análise exploratória** [![Abrir EDA no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/02_eda.ipynb) · [Ver código](02_eda.ipynb)
+## Desempenho no teste
 
-**01 · Piloto** [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/01_piloto.ipynb) · [Ver notebook executado](01_piloto.ipynb) · [Baixar métricas](validacao_piloto.csv)
+| Modelo | Brier ↓ | ROC-AUC | PR-AUC | Precisão | Recall | F1 | Limiar | Ajuste CPU |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LightGBM · sigmoide | 0,13458 | 0,7814 | 0,5576 | 53,56% | 54,94% | 0,5424 | 0,2903 | 0,612 s |
+| XGBoost · sigmoide | 0,13450 | 0,7820 | 0,5564 | 53,86% | 54,71% | 0,5428 | 0,2984 | 0,814 s |
+| Regressão logística · original | 0,13776 | 0,7655 | 0,5267 | 52,03% | 54,94% | 0,5345 | 0,2758 | 0,501 s |
 
-## Etapa atual · Avaliação final no Colab
+**O XGBoost teve o menor Brier no teste.** A diferença LightGBM menos XGBoost foi +0,000083. O [intervalo de 95%](reports/avaliacao_v1/bootstrap.json) de −0,000280 a +0,000426 inclui zero. As 2.000 réplicas pareadas reamostram clientes com os modelos fixos. O resultado é inconclusivo sobre qual dos dois generaliza melhor. Mantivemos o LightGBM como modelo principal conforme a [decisão anterior ao teste](reports/validacao_v1/decisoes.json).
 
-Execute somente o notebook 05 em uma sessão CPU nova. Autorize o Drive. O notebook reproduz as previsões da validação antes de acessar o teste. Não altere decisões após observar os resultados. Em caso de queda, execute tudo no mesmo ambiente. Os três ajustes de verificação são refeitos e os blocos concluídos são recuperados.
+O Brier de referência foi 0,17225. A probabilidade média do LightGBM foi 22,06%, próxima da taxa observada de 22,12%. A curva de calibração permite examinar diferenças por faixa que essa média pode ocultar. A PR-AUC usa integração trapezoidal. Os [tempos](reports/avaliacao_v1/ajustes.csv) medem um ajuste de cada pipeline nos 18.000 clientes do treino, sem busca ou calibração.
 
-Compartilhe apenas **Meu Drive/CreditCardRiskScoring/05_avaliacao/v1/avaliacao_v1.zip**. As previsões individuais ficam nos checkpoints privados. Os exemplos locais de SHAP aparecem na sessão e devem ser removidos antes de publicar uma cópia executada. A avaliação final está pendente.
+![Curvas ROC, precisão e recall e calibração no teste](reports/avaliacao_v1/curvas.png)
 
-## Validação · Escolha do modelo e dos limiares
+## O efeito do limiar sobre a carga de revisão
 
-**LightGBM com calibração sigmoide** obteve o menor Brier entre os 6.000 clientes da validação, dos quais 1.327 tiveram inadimplência. O XGBoost ficou a 0,000206 de diferença. A comparação final usará bootstrap pareado desses dois modelos no teste, mantendo a escolha da validação.
+Reduzir o corte de 0,50 para 0,2903 teria gerado **619 revisões adicionais** no teste. Dessas, 236 identificariam inadimplentes e 383 seriam falsos positivos. Sem custos por erro, o F1 funciona como referência experimental.
 
-| Modelo | Brier original | Brier sigmoide | Versão escolhida | ROC-AUC | PR-AUC | Ajuste no treino |
-|---|---:|---:|---|---:|---:|---:|
-| LightGBM | 0,134350 | 0,134329 | Sigmoide | 0,78391 | 0,54778 | 0,569 s |
-| XGBoost | 0,134551 | 0,134535 | Sigmoide | 0,78302 | 0,54696 | 0,437 s |
-| Regressão logística | 0,136359 | 0,136362 | Original | 0,76809 | 0,53672 | 0,510 s |
+| Regra escolhida na validação | Corte | Alertas no teste | Precisão | Recall | Falsos positivos | Casos perdidos |
+|---|---:|---:|---:|---:|---:|---:|
+| Capacidade de 10% | 0,5662 | 631 | 68,78% | 32,71% | 197 | 893 |
+| Padrão | 0,5000 | 742 | 66,44% | 37,15% | 249 | 834 |
+| F1 máximo | 0,2903 | 1.361 | 53,56% | 54,94% | 632 | 598 |
+| Meta de 80% de recall | 0,1484 | 2.964 | 35,36% | 78,98% | 1.916 | 279 |
 
-A calibração reduziu o Brier em cerca de 0,000021 no LightGBM e 0,000015 no XGBoost. Na regressão, o erro aumentou ligeiramente. As transformações monotônicas preservaram a ordenação dos clientes. Os tempos acima medem um ajuste nos 18.000 clientes de treino, excluindo ajuste do calibrador e geração de previsões fora da dobra.
+O corte que sinalizou 10% na validação sinalizou 10,52% no teste. Uma equipe com capacidade para 600 revisões receberia 31 alertas além do limite. A regra de 80% de recall também ficou aquém da meta. [Todos os cenários](reports/avaliacao_v1/cenarios.csv)
 
-![Curvas de confiabilidade e distribuição das probabilidades na validação](reports/validacao_v1/calibracao.png)
+![Matrizes de confusão no teste com os limiares de F1 da validação](reports/avaliacao_v1/matrizes.png)
 
-### Quanto custa em alertas identificar mais casos?
+## Quais informações mais contribuíram?
 
-| Cenário do LightGBM | Limiar | Alertas | Precisão | Recall | F1 | Falsos positivos | Casos perdidos |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Padrão | 0,5000 | 714 | 68,07% | 36,62% | 0,4762 | 228 | 841 |
-| F1 máximo | 0,2903 | 1.365 | 54,21% | 55,76% | 0,5498 | 625 | 587 |
-| Recall de 80% | 0,1484 | 2.961 | 35,87% | 80,03% | 0,4953 | 1.899 | 265 |
-| Capacidade de 10% | 0,5662 | 600 | 70,00% | 31,65% | 0,4359 | 180 | 907 |
+Na comparação controlada, acrescentar os estados de pagamento e as variáveis derivadas melhorou o Brier em todas as nove comparações pareadas. Para o LightGBM, a média caiu de 0,14987 para 0,13367. A otimização posterior levou a 0,13328 nas mesmas dobras. O conjunto de atributos teve um efeito maior que a busca de hiperparâmetros neste experimento. [Comparações por dobra](reports/modelagem_v1/comparacao.csv)
 
-Passar de 0,50 para o limiar de F1 máximo identificou 254 casos adicionais e gerou 397 falsos positivos a mais. A meta de 80% de recall exigiu sinalizar 49,35% da amostra. Sem custos de erro ou capacidade real de atendimento, esses cenários são experimentais.
+**Recência e atraso máximo** lideraram a importância média absoluta de SHAP em ambas as árvores. Recência zero indica atraso em setembro e seis indica ausência de códigos positivos na janela. O gráfico usa 800 clientes da validação. Cada ponto representa a contribuição de um atributo para a margem bruta do modelo, antes da calibração. Valores à direita elevam essa margem.
 
-Os limiares de F1 máximo foram 0,2903 para LightGBM, 0,2984 para XGBoost e 0,2758 para regressão. O teste usará os valores completos registrados no JSON. A escolha na validação pode favorecer essas métricas e os volumes de alerta podem mudar no teste.
+![Distribuição dos valores SHAP do LightGBM na validação](reports/avaliacao_v1/LightGBM_shap.png)
 
-[Decisões congeladas](reports/validacao_v1/decisoes.json) · [Cenários dos três modelos](reports/validacao_v1/cenarios.csv) · [Curvas de limiares](reports/validacao_v1/limiares.png) · [Tempos](reports/validacao_v1/tempos.csv) · [Manifesto](reports/validacao_v1/manifesto.json)
+Na regressão, o indicador do código 1 de setembro teve coeficiente −0,577 e o do código 2 teve +0,475. Como a codificação preservou todas as categorias, a diferença entre coeficientes do mesmo mês é mais informativa que um sinal isolado. Os estados mensais e as medidas derivadas se sobrepõem. As associações não identificam efeitos causais.
 
-## Modelagem · Resultados do Colab
+[SHAP do XGBoost](reports/avaliacao_v1/XGBoost_shap.png) · [Coeficientes](reports/avaliacao_v1/coeficientes.csv) · [Gráfico da regressão](reports/avaliacao_v1/coeficientes.png)
 
-**A ampliação dos atributos reduziu o erro nas nove comparações pareadas.** Mantendo os parâmetros fixos, o Brier médio caiu de 0,16372 para 0,13495 na regressão, de 0,15023 para 0,13368 no XGBoost e de 0,14987 para 0,13367 no LightGBM. A comparação mede o efeito conjunto dos códigos de pagamento e dos atributos derivados. As reduções adicionais obtidas pela busca foram inferiores a 0,0004 em cada família.
+## Auditoria e limites de uso
 
-![Brier médio dos modelos com atributos financeiros e ampliados](reports/modelagem_v1/atributos.png)
+Sexo, idade, escolaridade e estado civil ficaram fora dos preditores. A auditoria aplica o mesmo corte de 0,2903 aos grupos do LightGBM. O erro médio é a probabilidade média prevista menos a frequência observada.
 
-### Configuração selecionada em cada família
-
-| Modelo | Brier médio ± DP | ROC-AUC | PR-AUC | Ajustes da família | Tempo acumulado |
-|---|---:|---:|---:|---:|---:|
-| LightGBM | 0,13328 ± 0,00162 | 0,78718 | 0,56557 | 39 | 27,70 s |
-| XGBoost | 0,13343 ± 0,00158 | 0,78642 | 0,56374 | 39 | 37,98 s |
-| Regressão logística | 0,13472 ± 0,00195 | 0,77933 | 0,54846 | 18 | 55,54 s |
-
-Os 96 ajustes em CPU somaram **121,22 s** de treinamento, incluindo os controles. Os tempos excluem leitura, previsões e gravação. As métricas são médias de três dobras estratificadas em 18.000 clientes de treino. O desvio padrão entre dobras não é um intervalo de confiança. Como as mesmas dobras orientaram a busca, as médias podem ser otimistas. A diferença de 0,00015 entre os dois modelos de árvores não estabelece superioridade consistente.
-
-[Parâmetros escolhidos](reports/modelagem_v1/selecionados.json) · [Detalhes por dobra](reports/modelagem_v1/dobras.csv) · [Comparação pareada](reports/modelagem_v1/comparacao.csv) · [Ambiente e configurações](reports/modelagem_v1/manifesto.json)
-
-### Reproduzir a modelagem no Colab
-
-Abra somente o notebook 03 em CPU, selecione **Executar tudo** e autorize o Drive. A etapa verifica a partição contra o manifesto da EDA, gera os atributos e executa 96 ajustes nas mesmas três dobras do treino. O teste fica reservado.
-
-- **Comparação controlada** — 9 ajustes com os 13 campos financeiros e 9 com o conjunto ampliado, mantendo os parâmetros de cada família. Estes últimos já integram os 87 ajustes da busca.
-- **Retomada** — execute tudo novamente com a mesma versão e ambiente. Os ajustes concluídos são lidos do Drive. Se mudar o código, incremente a versão.
-- **Saída** — Meu Drive/CreditCardRiskScoring/03_modelagem/v1/modelagem_v1.zip. O pacote inclui os tempos de ajuste, métricas por dobra, gráfico comparativo, parâmetros escolhidos e manifesto. O notebook 04 usará esses parâmetros na etapa de calibração.
-
-## O que o histórico de pagamentos revela?
-
-Entre os 18.000 clientes de treino, 3.982 tiveram inadimplência no mês seguinte (22,12%). A frequência de códigos positivos de atraso separou grupos com riscos observados bem diferentes.
-
-![Inadimplência por frequência de atrasos com intervalos de Wilson de 95% e comportamento mensal](reports/eda_v1/03_historico/historico.png)
-
-| Meses com código positivo | Clientes | Inadimplentes | Taxa | IC de 95% |
-|---:|---:|---:|---:|---:|
-| 0 | 11.888 | 1.352 | 11,37% | 10,81% a 11,96% |
-| 1 | 2.691 | 816 | 30,32% | 28,61% a 32,09% |
-| 2 | 1.136 | 452 | 39,79% | 36,98% a 42,66% |
-| 3 | 718 | 365 | 50,84% | 47,18% a 54,48% |
-| 4 | 589 | 341 | 57,89% | 53,87% a 61,82% |
-| 5 | 195 | 114 | 58,46% | 51,45% a 65,15% |
-| 6 | 783 | 542 | 69,22% | 65,90% a 72,35% |
-
-O grupo sem atraso positivo ainda concentrou 1.352 dos 3.982 eventos. Uma regra que sinalizasse apenas clientes com algum atraso deixaria cerca de 34% dos casos sem alerta no treino. Os intervalos se sobrepõem nos grupos com quatro e cinco meses. A associação observada motiva testar frequência e recência em validação cruzada.
-
-### Decisões de modelagem apoiadas pela EDA
-
-- **Códigos de pagamento.** O código 1 aparece 2.269 vezes em setembro e 17 em agosto. Essa discrepância exige cautela ao interpretar a alta mensal como deterioração real. Preservamos os estados de cada mês como categorias, inclusive −2 e 0, sem lhes atribuir significados ausentes do dicionário. [Contagens](reports/eda_v1/01_integridade/codigos.csv)
-- **Uso do limite.** Há 1.183 clientes com fatura negativa e 2.347 acima do limite em pelo menos um mês. Todos os limites são positivos. Mantemos valores extremos e criamos indicadores separados. Há 20 perfis repetidos adicionais com IDs distintos no treino. Mantemos essas linhas pela ausência de evidência de duplicidade cadastral. [Auditoria](reports/eda_v1/01_integridade/auditoria.csv) · [Distribuições](reports/eda_v1/02_distribuicoes/distribuicoes.png)
-- **Redundância.** As faturas de agosto e setembro apresentam correlação de Pearson de 0,951 e de Spearman de 0,910. Aplicamos regularização na regressão e interpretaremos os coeficientes com cautela. [Pearson](reports/eda_v1/04_correlacoes/pearson.png) · [Spearman](reports/eda_v1/04_correlacoes/spearman.png)
-- **Auditoria demográfica.** As taxas nos grupos 1 e 2 de SEX foram 24,01% e 20,89%. A diferença descreve prevalências. A avaliação de erros e calibração por grupo depende dos modelos treinados. [Tabelas por grupo](reports/eda_v1/05_grupos)
-
-[Resultados agregados do Colab](reports/eda_v1) · [Versões, partição e hashes](reports/eda_v1/manifesto.json) · [Taxas e intervalos de Wilson](reports/eda_v1/03_historico/atrasos.csv)
-
-
-## Executar a EDA no Colab
-
-Abra o notebook 02, mantenha **USAR_DRIVE** e **BAIXAR_ZIP** ativados, clique em **Executar tudo** e autorize a montagem do Drive. A análise usa somente o treino. CPU é suficiente, inclusive no Colab Pro. A execução no Colab foi concluída.
-
-- **Retomada** — execute tudo novamente com a mesma versão. O notebook refaz a leitura e a separação, recupera os blocos concluídos e recalcula os incompletos. Mudanças nas bibliotecas, na partição ou na versão iniciam outro conjunto de checkpoints.
-- **Saída** — o arquivo Meu Drive/CreditCardRiskScoring/02_eda/v1/eda_v1.zip reúne PNGs, CSVs agregados, tempos por bloco e manifesto. O download é automático. Guarde o ZIP para revisão. Sem Drive, os arquivos da sessão podem ser perdidos.
-
-
-## Executar o piloto no Google Colab
-
-1. Abra o botão acima e conecte-se a uma sessão Python. CPU é suficiente para o piloto.
-2. Para comparar o XGBoost em CPU e GPU no Colab Pro, selecione uma GPU em **Ambiente de execução → Alterar tipo de ambiente de execução** e marque **COMPARAR_GPU** na primeira célula. O notebook confirma se o treinamento usou CUDA.
-3. Selecione **Executar tudo**. O notebook instala os complementos, baixa o Excel da UCI, verifica o SHA-256 e registra as versões. Dispensa Drive, tokens e clonagem.
-4. Baixe validacao_piloto.csv pelo painel de arquivos antes de encerrar a sessão. Salve uma cópia do notebook no Drive para preservar suas alterações.
-
-A execução publicada foi feita localmente em CPU com Python 3.13.1 e as [versões registradas](requirements.txt). No Colab, mantemos NumPy, Pandas e Scikit-learn do ambiente e exibimos suas versões. A execução hospedada e o caminho CUDA ainda precisam de verificação.
-
-## Validação preliminar do piloto 01
-
-18.000 clientes no treino, 6.000 na validação e 6.000 reservados para teste. Divisão estratificada em duas etapas com semente 42. Prevalência no treino de 22,12%. Sem ajuste de hiperparâmetros, calibração ou seleção de limiar.
-
-| Modelo | Brier ↓ | ROC-AUC ↑ | PR-AUC ↑ | Ajuste em CPU (s) |
+| Grupo na base | Clientes | Recall | Taxa de falsos positivos | Erro médio |
 |---|---:|---:|---:|---:|
-| Prevalência do treino | 0,17225 | 0,50000 | — | 0,00121 |
-| Regressão logística | 0,16497 | 0,65617 | 0,35982 | 0,04015 |
-| XGBoost | 0,15096 | 0,72726 | 0,44402 | 0,14361 |
-| LightGBM | 0,15112 | 0,72535 | 0,44221 | 0,11625 |
+| SEX = 1 | 2.402 | 54,90% | 15,21% | −0,76 p.p. |
+| SEX = 2 | 3.598 | 54,96% | 12,43% | +0,40 p.p. |
 
-Os dois modelos de árvores reduziram o erro quadrático das probabilidades em relação à referência constante. A diferença de Brier entre eles foi de cerca de 0,00016. Uma única divisão não estabelece uma vantagem consistente. Os tempos medem uma chamada de ajuste por modelo e dependem do hardware. A área PR usa integração trapezoidal, omitida para o escore constante por falta de pontos intermediários.
+O recall foi semelhante, mas a taxa de falsos positivos diferiu em 2,78 pontos percentuais. Variáveis financeiras podem refletir diferenças demográficas. A análise é descritiva e não certifica equidade. A [auditoria completa](reports/avaliacao_v1/grupos.csv) omite grupos com menos de 30 clientes e sinaliza denominadores pequenos. A faixa de 60 anos ou mais, por exemplo, reúne somente 76 clientes.
 
-## Roteiro no Colab
+Os dados são de clientes de cartão em Taiwan, de abril a setembro de 2005, com valores em novos dólares taiwaneses. A divisão aleatória de uma única coorte não mede desempenho em períodos futuros, outros países ou novos solicitantes. **Estudo de portfólio sem validação para concessão real de crédito.**
 
-Cada etapa terá um notebook com botão próprio, dados obtidos diretamente da UCI e a mesma divisão por ID. Para evitar dependência de sessões anteriores, o notebook de modelagem deverá reproduzir as transformações e exportar as decisões em JSON. A avaliação final deverá carregar as decisões congeladas e verificar a partição antes de usar o teste.
+## Como reproduzir no Google Colab
 
-| Etapa | Trabalho | Critério de conclusão |
-|---|---|---|
-| 01 · Piloto concluído | Integridade, estratificação, baseline e três modelos | Probabilidades válidas e CSV de validação |
-| 02 · Exploração concluída | Distribuições e correlações no treino com Matplotlib e Seaborn, categorias ambíguas, faturas negativas e perfis repetidos | Regras de tratamento documentadas |
-| 03 · Modelagem concluída | Frequência e recência de atrasos, utilização, tendências e testes de alinhamento mensal. Comparar com os 13 atributos do piloto | Pipelines sem vazamento, 3 dobras e 5/12/12 configurações por algoritmo, com tempos reais |
-| 04 · Validação concluída | Calibração sigmoide com previsões fora da dobra no treino, curvas de confiabilidade, Brier, limiares e volume de alertas | Escolher pelo Brier na validação, registrar limiares de 0,50 e máximo F1, congelar configurações e versões |
-| 05 · Avaliação publicada, execução pendente | Teste único, ROC-AUC, PR-AUC, precisão, recall, F1, Brier, matrizes de confusão e bootstrap pareado. SHAP das árvores e coeficientes na validação | Gráficos, auditoria por grupo, limitações e relatório final |
+Cada notebook baixa a fonte da UCI e incorpora as decisões anteriores. Para reproduzir apenas a avaliação, abra o 05 em uma sessão CPU nova e selecione **Executar tudo**. Para acompanhar o estudo, siga a ordem abaixo. Os botões abrem o código diretamente.
 
-A CPU será a referência comum. A comparação opcional com [CUDA no XGBoost](https://xgboost.readthedocs.io/en/stable/gpu/) mantém os parâmetros fixos. Os resultados de GPU serão reportados em separado.
+| Etapa | Notebook | Google Colab | Relatório |
+|---|---|---|---|
+| 01 | [Piloto](01_piloto.ipynb) | [![Abrir Piloto no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/01_piloto.ipynb) | [Resultados](validacao_piloto.csv) |
+| 02 | [Exploração](02_eda.ipynb) | [![Abrir Exploração no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/02_eda.ipynb) | [Resultados](reports/eda_v1) |
+| 03 | [Modelagem](03_modelagem.ipynb) | [![Abrir Modelagem no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/03_modelagem.ipynb) | [Resultados](reports/modelagem_v1) |
+| 04 | [Calibração e limiares](04_validacao.ipynb) | [![Abrir Calibração e limiares no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/04_validacao.ipynb) | [Resultados](reports/validacao_v1) |
+| 05 | [Avaliação final](05_avaliacao.ipynb) | [![Abrir Avaliação final no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Guibas698/credit-card-risk-scoring/blob/main/05_avaliacao.ipynb) | [Resultados](reports/avaliacao_v1) |
 
-## Fonte e limites
+### Protocolo
 
-[Yeh e Lien, Default of Credit Card Clients, UCI](https://doi.org/10.24432/C55S3H) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Histórico de abril a setembro de 2005 em Taiwan, em novos dólares taiwaneses. O piloto seleciona 13 dos 23 preditores e padroniza os dados da regressão usando o treino. Há 56 linhas adicionais com preditores originais idênticos e IDs distintos. Serão investigadas antes da modelagem final.
+1. **Divisão estratificada** com semente 42 em treino (18.000), validação (6.000) e teste (6.000). A exploração orientada à modelagem usou o treino. O ID foi excluído dos preditores.
+2. **Treino** com transformações dentro das dobras, regressão regularizada e dois modelos de árvores. Três dobras, 87 ajustes ampliados e nove controles. Seleção por Brier médio. A distribuição original das classes foi preservada.
+3. **Validação** para escolher entre probabilidades originais e calibração sigmoide ajustada nas previsões fora da dobra do treino. A seleção do modelo principal usou o menor Brier e os limiares de cada modelo foram fixados nessa etapa.
+4. **Teste** após reproduzir as probabilidades da validação por hash nos três modelos. Nenhum hiperparâmetro, calibrador ou limiar foi ajustado com o teste. Os resultados são apresentados na ordem definida pela validação.
 
-A divisão aleatória não mede desempenho futuro ou transferência para outro país. A amostra reúne clientes que já possuem cartão. Excluir atributos demográficos dos preditores não elimina possíveis vieses indiretos. Estudo de portfólio sem validação para concessão de crédito.
+Nos notebooks 02 a 05, autorize o Drive para salvar checkpoints em **Meu Drive/CreditCardRiskScoring**. Para retomar, execute tudo na mesma versão e ambiente. Mantenha os checkpoints privados e remova saídas com exemplos individuais antes de publicar cópias executadas. O piloto oferece comparação opcional com GPU. Os resultados publicados usam CPU.
 
+[Dependências do Colab](requirements.txt) · [Ambiente da avaliação](reports/avaliacao_v1/manifesto.json) · [Histórico metodológico](EXPERIMENTOS.md)
 
+## Fonte e atribuição
 
+I-Cheng Yeh e Che-hui Lien. [Default of Credit Card Clients](https://doi.org/10.24432/C55S3H). UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O estudo derivou atributos financeiros, tabelas agregadas e gráficos da base. Artigo de referência de 2009, [The comparisons of data mining techniques for the predictive accuracy of probability of default of credit card clients](https://doi.org/10.1016/j.eswa.2007.12.020).
 
